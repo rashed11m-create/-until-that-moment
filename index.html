@@ -16,6 +16,7 @@ p{color:#aaa}
 textarea,input{width:100%;background:#090909;color:white;border:1px solid #444;border-radius:10px;padding:14px;margin:9px 0;font-size:15px}
 textarea{height:150px;resize:vertical}
 button{width:100%;padding:15px;background:#d6b875;border:0;border-radius:10px;font-weight:bold;font-size:15px;margin-top:15px}
+button:disabled{opacity:.5}
 .count{display:flex;gap:7px;margin:25px 0}
 .unit{flex:1;background:#090909;padding:13px 3px;border:1px solid #393020;border-radius:12px}
 .num{font-size:27px;color:#d6b875;direction:ltr}
@@ -55,75 +56,135 @@ small{color:#aaa}
 </main>
 
 <script>
-const URL="https://tumyqbknygfhonhhqekr.supabase.co";
-const KEY="sb_publishable_ZQcoZi8YGEpRtKI6Drjf2Q_c8mVqnnD";
-const db=supabase.createClient(URL,KEY);
-const params=new URLSearchParams(location.search);
-const id=params.get("id");
-let unlock,timer;
+(() => {
+const PROJECT_URL="https://tumyqbknygfhonhhqekr.supabase.co";
+const PUBLIC_KEY="sb_publishable_ZQcoZi8YGEpRtKI6Drjf2Q_c8mVqnnD";
 
-async function createMessage(){
+const client=window.supabase.createClient(PROJECT_URL,PUBLIC_KEY);
+const params=new URLSearchParams(location.search);
+const capsuleId=params.get("id");
+let unlock;
+let timer;
+
+window.createMessage=async function(){
  const message=document.getElementById("msg").value.trim();
  const date=document.getElementById("date").value;
- const error=document.getElementById("error");
- error.textContent="";
- if(!message||!date){error.textContent="اكتب الرسالة وحدد الموعد.";return}
- if(new Date(date)<=new Date()){error.textContent="اختَر موعداً في المستقبل.";return}
+ const errorBox=document.getElementById("error");
  const btn=document.getElementById("createBtn");
+
+ errorBox.textContent="";
+
+ if(!message||!date){
+  errorBox.textContent="اكتب الرسالة وحدد الموعد.";
+  return;
+ }
+
+ if(new Date(date)<=new Date()){
+  errorBox.textContent="اختَر موعداً في المستقبل.";
+  return;
+ }
+
  btn.disabled=true;
  btn.textContent="جاري الإنشاء...";
+
  try{
-  const {data,error:e}=await db.rpc("create_capsule",{
-   p_message:message,p_unlock_at:new Date(date).toISOString()
+  const {data,error}=await client.rpc("create_capsule",{
+   p_message:message,
+   p_unlock_at:new Date(date).toISOString()
   });
-  if(e)throw e;
+
+  if(error)throw error;
+
   const link=location.origin+location.pathname+"?id="+data;
+
   document.getElementById("create").innerHTML=
-   '<h2 class="gold">تم إنشاء رسالتك ♡</h2><p>هذا رابط الرسالة الخاصة:</p>'+
-   '<input id="link" readonly value="'+link+'">'+
-   '<button onclick="navigator.clipboard.writeText(document.getElementById(\'link\').value).then(()=>alert(\'تم النسخ\'))">نسخ الرابط</button>';
- }catch(e){error.textContent=e.message}
- finally{btn.disabled=false;btn.textContent="CREATE YOUR MESSAGE ♡"}
-}
+   '<h2 class="gold">تم إنشاء رسالتك ♡</h2>'+
+   '<p>هذا رابط الرسالة الخاصة:</p>'+
+   '<input id="link" readonly>'+
+   '<button id="copyBtn">نسخ الرابط</button>';
+
+  document.getElementById("link").value=link;
+
+  document.getElementById("copyBtn").onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(link);
+    alert("تم نسخ الرابط");
+   }catch(e){
+    document.getElementById("link").select();
+    alert("انسخ الرابط يدوياً");
+   }
+  };
+
+ }catch(e){
+  errorBox.textContent=e.message||"حدث خطأ أثناء إنشاء الرسالة.";
+ }finally{
+  btn.disabled=false;
+  btn.textContent="CREATE YOUR MESSAGE ♡";
+ }
+};
 
 async function loadMessage(){
  document.getElementById("create").classList.add("hidden");
  document.getElementById("capsule").classList.remove("hidden");
+
  try{
-  const {data,error}=await db.rpc("get_capsule_status",{p_id:id});
+  const {data,error}=await client.rpc("get_capsule_status",{
+   p_id:capsuleId
+  });
+
   if(error||!data)throw new Error("الرابط غير صحيح.");
+
   unlock=new Date(data).getTime();
-  update();
+  await update();
   timer=setInterval(update,1000);
- }catch(e){document.getElementById("status").textContent=e.message}
+
+ }catch(e){
+  document.getElementById("status").textContent=e.message;
+ }
 }
 
 async function update(){
  const diff=unlock-Date.now();
+
  if(diff<=0){
   clearInterval(timer);
   document.getElementById("count").classList.add("hidden");
   document.getElementById("status").textContent="وصلت لحظة رسالتك ♡";
+
   try{
-   const {data,error}=await db.rpc("get_capsule_message",{p_id:id});
+   const {data,error}=await client.rpc("get_capsule_message",{
+    p_id:capsuleId
+   });
+
    if(error)throw error;
+
    document.getElementById("message").textContent=data;
    document.getElementById("message").classList.remove("hidden");
    document.getElementById("title").textContent="رسالة لكِ ♡";
-  }catch(e){document.getElementById("status").textContent=e.message}
+
+  }catch(e){
+   document.getElementById("status").textContent=e.message;
+  }
+
   return;
  }
+
  const values=[
   Math.floor(diff/86400000),
   Math.floor(diff%86400000/3600000),
   Math.floor(diff%3600000/60000),
   Math.floor(diff%60000/1000)
  ];
- ["days","hours","minutes","seconds"].forEach((id,i)=>{
-  document.getElementById(id).textContent=String(values[i]).padStart(2,"0");
+
+ ["days","hours","minutes","seconds"].forEach((elementId,i)=>{
+  document.getElementById(elementId).textContent=
+   String(values[i]).padStart(2,"0");
  });
 }
-if(id)loadMessage();
+
+if(capsuleId)loadMessage();
+
+})();
 </script>
 </body>
 </html>
