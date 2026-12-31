@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Until That Moment ♡</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#090909;
+color:#f5f0e6;
+font-family:Arial,sans-serif;
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+.container{
+width:100%;
+max-width:480px;
+text-align:center;
+}
+.logo{
+color:#d6b875;
+font-size:40px;
+margin-bottom:15px;
+}
+h1{
+font-size:29px;
+letter-spacing:3px;
+font-weight:400;
+}
+.subtitle{
+color:#a99d87;
+font-size:12px;
+letter-spacing:3px;
+margin-bottom:40px;
+}
+.card{
+background:#151515;
+border:1px solid #383025;
+border-radius:20px;
+padding:25px;
+}
+label{
+display:block;
+text-align:right;
+margin:18px 0 9px;
+color:#d6b875;
+}
+textarea,input{
+width:100%;
+background:#090909;
+border:1px solid #393939;
+border-radius:10px;
+padding:14px;
+color:white;
+font-size:15px;
+}
+textarea{
+height:140px;
+resize:vertical;
+}
+button{
+width:100%;
+padding:16px;
+margin-top:22px;
+border:0;
+border-radius:10px;
+background:#d6b875;
+color:#111;
+font-size:15px;
+font-weight:bold;
+}
+button:active{opacity:.8}
+.note{
+color:#888;
+font-size:12px;
+line-height:2;
+margin-top:20px;
+}
+.heart{
+color:#d6b875;
+font-size:45px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="logo">✦</div>
+
+<h1>UNTIL THAT MOMENT</h1>
+
+<div class="subtitle">
+A MESSAGE FROM THE HEART
+</div>
+
+<div class="card">
+
+<div class="heart">♡</div>
+
+<h2>رسالة خاصة</h2>
+
+<label>اكتب رسالتك</label>
+<textarea id="message"
+placeholder="اكتب كل اللي في خاطرك..."></textarea>
+
+<label>موعد فتح الرسالة</label>
+<input type="datetime-local" id="date">
+
+<button onclick="createMessage()">
+CREATE YOUR MESSAGE ♡
+</button>
+
+<p class="note">
+بعض الرسائل تستحق أن تنتظر لحظتها.
+</p>
+
+<div id="result"></div>
+
+</div>
+</div>
+
+<script>
+function createMessage(){
+
+const message=document.getElementById("message").value;
+const date=document.getElementById("date").value;
+
+if(!message || !date){
+alert("اكتب الرسالة وحدد الموعد");
+return;
+}
+
+if(new Date(date)<=new Date()){
+alert("اختَر موعداً في المستقبل");
+return;
+}
+
+alert("التصميم جاهز! بنربط حفظ الرسائل في الخطوة القادمة.");
+
+}
+</script>
+
+</body>
+</html>
