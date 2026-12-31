@@ -2,150 +2,128 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Until That Moment ♡</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
-margin:0;
-background:#090909;
-color:#f5f0e6;
-font-family:Arial,sans-serif;
-min-height:100vh;
-display:flex;
-justify-content:center;
-align-items:center;
-padding:20px;
-}
-.container{
-width:100%;
-max-width:480px;
-text-align:center;
-}
-.logo{
-color:#d6b875;
-font-size:40px;
-margin-bottom:15px;
-}
-h1{
-font-size:29px;
-letter-spacing:3px;
-font-weight:400;
-}
-.subtitle{
-color:#a99d87;
-font-size:12px;
-letter-spacing:3px;
-margin-bottom:40px;
-}
-.card{
-background:#151515;
-border:1px solid #383025;
-border-radius:20px;
-padding:25px;
-}
-label{
-display:block;
-text-align:right;
-margin:18px 0 9px;
-color:#d6b875;
-}
-textarea,input{
-width:100%;
-background:#090909;
-border:1px solid #393939;
-border-radius:10px;
-padding:14px;
-color:white;
-font-size:15px;
-}
-textarea{
-height:140px;
-resize:vertical;
-}
-button{
-width:100%;
-padding:16px;
-margin-top:22px;
-border:0;
-border-radius:10px;
-background:#d6b875;
-color:#111;
-font-size:15px;
-font-weight:bold;
-}
-button:active{opacity:.8}
-.note{
-color:#888;
-font-size:12px;
-line-height:2;
-margin-top:20px;
-}
-.heart{
-color:#d6b875;
-font-size:45px;
-}
+body{margin:0;background:#090909;color:#f5eee0;font-family:Arial;min-height:100vh;display:grid;place-items:center;padding:20px}
+main{width:100%;max-width:470px;text-align:center}
+h1{font-size:28px;letter-spacing:3px;font-weight:400}
+.gold{color:#d6b875}
+p{color:#aaa}
+.card{background:#151515;border:1px solid #403522;border-radius:22px;padding:25px;margin-top:25px}
+textarea,input{width:100%;background:#090909;color:white;border:1px solid #444;border-radius:10px;padding:14px;margin:9px 0;font-size:15px}
+textarea{height:150px;resize:vertical}
+button{width:100%;padding:15px;background:#d6b875;border:0;border-radius:10px;font-weight:bold;font-size:15px;margin-top:15px}
+.count{display:flex;gap:7px;margin:25px 0}
+.unit{flex:1;background:#090909;padding:13px 3px;border:1px solid #393020;border-radius:12px}
+.num{font-size:27px;color:#d6b875;direction:ltr}
+small{color:#aaa}
+.message{font-size:23px;line-height:2;white-space:pre-wrap;margin-top:25px}
+.hidden{display:none}
 </style>
 </head>
-
 <body>
-<div class="container">
-
-<div class="logo">✦</div>
-
+<main>
+<div class="gold" style="font-size:35px">✦</div>
 <h1>UNTIL THAT MOMENT</h1>
+<p>A MESSAGE FROM THE HEART</p>
 
-<div class="subtitle">
-A MESSAGE FROM THE HEART
-</div>
-
-<div class="card">
-
-<div class="heart">♡</div>
-
+<section class="card" id="create">
+<div class="gold">♡</div>
 <h2>رسالة خاصة</h2>
-
-<label>اكتب رسالتك</label>
-<textarea id="message"
-placeholder="اكتب كل اللي في خاطرك..."></textarea>
-
+<textarea id="msg" maxlength="3000" placeholder="اكتب كل اللي في خاطرك..."></textarea>
 <label>موعد فتح الرسالة</label>
-<input type="datetime-local" id="date">
+<input id="date" type="datetime-local">
+<button id="createBtn" onclick="createMessage()">CREATE YOUR MESSAGE ♡</button>
+<p id="error"></p>
+</section>
 
-<button onclick="createMessage()">
-CREATE YOUR MESSAGE ♡
-</button>
-
-<p class="note">
-بعض الرسائل تستحق أن تنتظر لحظتها.
-</p>
-
-<div id="result"></div>
-
+<section class="card hidden" id="capsule">
+<div class="gold" style="font-size:45px">♡</div>
+<h2 id="title">رسالة تنتظر لحظتها</h2>
+<p id="status">باقي على فتح رسالتك:</p>
+<div class="count" id="count">
+<div class="unit"><div class="num" id="days">00</div><small>يوم</small></div>
+<div class="unit"><div class="num" id="hours">00</div><small>ساعة</small></div>
+<div class="unit"><div class="num" id="minutes">00</div><small>دقيقة</small></div>
+<div class="unit"><div class="num" id="seconds">00</div><small>ثانية</small></div>
 </div>
-</div>
+<div class="message hidden" id="message"></div>
+</section>
+</main>
 
 <script>
-function createMessage(){
+const URL="https://tumyqbknygfhonhhqekr.supabase.co";
+const KEY="sb_publishable_ZQcoZi8YGEpRtKI6Drjf2Q_c8mVqnnD";
+const db=supabase.createClient(URL,KEY);
+const params=new URLSearchParams(location.search);
+const id=params.get("id");
+let unlock,timer;
 
-const message=document.getElementById("message").value;
-const date=document.getElementById("date").value;
-
-if(!message || !date){
-alert("اكتب الرسالة وحدد الموعد");
-return;
+async function createMessage(){
+ const message=document.getElementById("msg").value.trim();
+ const date=document.getElementById("date").value;
+ const error=document.getElementById("error");
+ error.textContent="";
+ if(!message||!date){error.textContent="اكتب الرسالة وحدد الموعد.";return}
+ if(new Date(date)<=new Date()){error.textContent="اختَر موعداً في المستقبل.";return}
+ const btn=document.getElementById("createBtn");
+ btn.disabled=true;
+ btn.textContent="جاري الإنشاء...";
+ try{
+  const {data,error:e}=await db.rpc("create_capsule",{
+   p_message:message,p_unlock_at:new Date(date).toISOString()
+  });
+  if(e)throw e;
+  const link=location.origin+location.pathname+"?id="+data;
+  document.getElementById("create").innerHTML=
+   '<h2 class="gold">تم إنشاء رسالتك ♡</h2><p>هذا رابط الرسالة الخاصة:</p>'+
+   '<input id="link" readonly value="'+link+'">'+
+   '<button onclick="navigator.clipboard.writeText(document.getElementById(\'link\').value).then(()=>alert(\'تم النسخ\'))">نسخ الرابط</button>';
+ }catch(e){error.textContent=e.message}
+ finally{btn.disabled=false;btn.textContent="CREATE YOUR MESSAGE ♡"}
 }
 
-if(new Date(date)<=new Date()){
-alert("اختَر موعداً في المستقبل");
-return;
+async function loadMessage(){
+ document.getElementById("create").classList.add("hidden");
+ document.getElementById("capsule").classList.remove("hidden");
+ try{
+  const {data,error}=await db.rpc("get_capsule_status",{p_id:id});
+  if(error||!data)throw new Error("الرابط غير صحيح.");
+  unlock=new Date(data).getTime();
+  update();
+  timer=setInterval(update,1000);
+ }catch(e){document.getElementById("status").textContent=e.message}
 }
 
-alert("التصميم جاهز! بنربط حفظ الرسائل في الخطوة القادمة.");
-
+async function update(){
+ const diff=unlock-Date.now();
+ if(diff<=0){
+  clearInterval(timer);
+  document.getElementById("count").classList.add("hidden");
+  document.getElementById("status").textContent="وصلت لحظة رسالتك ♡";
+  try{
+   const {data,error}=await db.rpc("get_capsule_message",{p_id:id});
+   if(error)throw error;
+   document.getElementById("message").textContent=data;
+   document.getElementById("message").classList.remove("hidden");
+   document.getElementById("title").textContent="رسالة لكِ ♡";
+  }catch(e){document.getElementById("status").textContent=e.message}
+  return;
+ }
+ const values=[
+  Math.floor(diff/86400000),
+  Math.floor(diff%86400000/3600000),
+  Math.floor(diff%3600000/60000),
+  Math.floor(diff%60000/1000)
+ ];
+ ["days","hours","minutes","seconds"].forEach((id,i)=>{
+  document.getElementById(id).textContent=String(values[i]).padStart(2,"0");
+ });
 }
+if(id)loadMessage();
 </script>
-
 </body>
 </html>
